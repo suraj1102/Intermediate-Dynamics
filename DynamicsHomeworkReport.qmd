@@ -958,8 +958,297 @@ $$
 
 The last two lines are the constant-length constraints $|\bup{r}_E| = \ell_1$ and
 $|\bup{r}_{P/E}| = \ell_2$, each differentiated twice. These are 6 linear equations, solved with `A\F`
-inside the RHS and passed to `ode45`. The run in `main.m` uses $m_1 = m_2 = \ell_1 = \ell_2 = g = 1$,
+inside the RHS and passed to `ode45`. The run in `deriveDAE/mainMasslessRod.m` uses $m_1 = m_2 = \ell_1 = \ell_2 = g = 1$,
 the upper arm hanging straight down and the forearm at $-30^\circ$, released from rest, to $t_f = 10$.
 It plots the paths of $E$ and $P$ and animates the arms.
 
-<!-- TODO: trajectory/animation images; AMB (a), Lagrange (c), uniform bars and the specified ICs -->
+## AMB with Rods with Mass (part a)
+
+Each bar $i$ has mass $m_i$, length $\ell_i$, its centre of mass $G_i$ a distance $d_i$ from its
+proximal hinge, and moment of inertia $I_i$ about $G_i$. The angles $\theta_1, \theta_2$ are absolute,
+measured from $-\hat{\bup{\jmath}}$, so $\hat{\bup{e}}_{r_i} = \sin\theta_i\,\hat{\bup{\imath}} - \cos\theta_i\,\hat{\bup{\jmath}}$
+and $\bup{\omega}_i = \dot\theta_i\hat{\bup{k}}$. Two angular momentum balances that avoid the hinge forces:
+
+$$
+\begin{aligned}
+\text{AMB}/O \text{ (bars 1+2)}: &\quad \sum_{i=1,2} \bup{r}_{G_i/O} \times m_i\bup{g} = \sum_{i=1,2}\left(\bup{r}_{G_i/O} \times m_i\bup{a}_{G_i} + I_i\ddot\theta_i\hat{\bup{k}}\right) \\
+\text{AMB}/E \text{ (bar 2)}: &\quad \bup{r}_{G_2/E} \times m_2\bup{g} = \bup{r}_{G_2/E} \times m_2\bup{a}_{G_2} + I_2\ddot\theta_2\hat{\bup{k}}
+\end{aligned}
+$$
+
+with $\bup{r}_{G_1/O} = d_1\hat{\bup{e}}_{r_1}$ and $\bup{r}_{G_2/O} = \ell_1\hat{\bup{e}}_{r_1} + d_2\hat{\bup{e}}_{r_2}$.
+$E$ moves, but this form is still valid because every $\bup{a}_{G_i}$ is the absolute acceleration.
+The $\hat{\bup{k}}$ components give two ODEs $\bup{A}(\bup{q})\ddot{\bup{q}} = \bup{b}(\bup{q}, \dot{\bup{q}})$,
+derived symbolically in `deriveNE/deriveNewtonEulerRodsWithMass.m` (file `doublePendMassNEAb.m`).
+
+![Hand working: AMB for the double pendulum with rods with mass.](31_DoublePendulum2D/imgs/deriveWMassNE.png){width=70%}
+
+## DAE with Rods with Mass (part b)
+
+A rod with mass is not a two-force member: the hinge force has a component across the bar, and the bar
+has its own rotational inertia. So each bar gets 3 coordinates $(x_{G_i}, y_{G_i}, \theta_i)$, and each
+hinge is a 2-component constraint (the two bars share a point) instead of a length constraint.
+
+**Unknowns (10):** $\bup{a}_{G_1}, \bup{a}_{G_2}$ (4), $\ddot\theta_1, \ddot\theta_2$ (2) and the hinge
+forces $\bup{R}_O$ (ground on bar 1) and $\bup{R}_E$ (bar 1 on bar 2) (4).
+
+**Equations (10):** 3 per rigid body (LMB + AMB about $G_i$) plus 2 per hinge.
+
+$$
+\begin{aligned}
+m_1\bup{a}_{G_1} &= \bup{R}_O - \bup{R}_E + m_1\bup{g} \\
+m_2\bup{a}_{G_2} &= \bup{R}_E + m_2\bup{g} \\
+I_1\ddot\theta_1\hat{\bup{k}} &= \bup{r}_{O/G_1} \times \bup{R}_O + \bup{r}_{E/G_1} \times (-\bup{R}_E) \\
+I_2\ddot\theta_2\hat{\bup{k}} &= \bup{r}_{E/G_2} \times \bup{R}_E
+\end{aligned}
+$$
+
+where $\bup{r}_{O/G_1} = -d_1\hat{\bup{e}}_{r_1}$, $\bup{r}_{E/G_1} = (\ell_1 - d_1)\hat{\bup{e}}_{r_1}$ and
+$\bup{r}_{E/G_2} = -d_2\hat{\bup{e}}_{r_2}$. The hinge constraints at position level are
+
+$$
+\bup{C}_O = \bup{r}_{G_1} + \bup{r}_{O/G_1} = \bup{0}, \qquad
+\bup{C}_E = (\bup{r}_{G_1} + \bup{r}_{E/G_1}) - (\bup{r}_{G_2} + \bup{r}_{E/G_2}) = \bup{0}
+$$
+
+Differentiating twice, using $\bup{a}_P = \bup{a}_{G_i} + \ddot\theta_i\hat{\bup{k}} \times \bup{r}_{P/G_i} - \dot\theta_i^2\,\bup{r}_{P/G_i}$
+for a point $P$ on bar $i$, gives constraints that are linear in the unknowns:
+
+$$
+\begin{aligned}
+\bup{a}_{G_1} + \ddot\theta_1\hat{\bup{k}} \times \bup{r}_{O/G_1} &= \dot\theta_1^2\,\bup{r}_{O/G_1} \\
+\bup{a}_{G_1} - \bup{a}_{G_2} + \ddot\theta_1\hat{\bup{k}} \times \bup{r}_{E/G_1} - \ddot\theta_2\hat{\bup{k}} \times \bup{r}_{E/G_2} &= \dot\theta_1^2\,\bup{r}_{E/G_1} - \dot\theta_2^2\,\bup{r}_{E/G_2}
+\end{aligned}
+$$
+
+The 10 equations are assembled with `equationsToMatrix` into $\bup{A}\bup{x} = \bup{b}$ (rank 10) and
+solved at every RHS call. The state has 12 entries: $(x_{G_i}, y_{G_i}, \theta_i)$ and their rates.
+The initial CoM positions and velocities are computed from the angles so the constraints hold at $t = 0$.
+
+**Run (`deriveDAE/main.m`):** uniform bars, $m_i = \ell_i = 1$, $d_i = 1/2$, $I_i = 1/12$, $g = 1$.
+The upper arm starts horizontal to the right and the forearm vertically up, at rest, to $t_f = 30$,
+with `RelTol = AbsTol = 1e-10`.
+
+![Path of the forearm end $P$ from the DAE (blue) on top of the AMB solution (grey).](31_DoublePendulum2D/imgs/massDAE_trajectory.png){width=60%}
+
+![Bar configurations over the first 4 s, from the DAE.](31_DoublePendulum2D/imgs/massDAE_strobe.png){width=60%}
+
+![Difference in the angles between the DAE and AMB solutions.](31_DoublePendulum2D/imgs/massDAE_vsAMB.png)
+
+The two methods agree to round-off at first and to about $10^{-11}$ for the first few seconds. The difference then grows steadily, to about
+$2.6 \times 10^{-6}$ rad by $t = 30$. This growth is not a modelling difference. The double pendulum is
+chaotic, so tolerance-level differences between two integrations of the same equations are amplified
+exponentially. The two paths of $P$ cannot be told apart on the plot.
+
+![Top: gap at each hinge, computed from the bar on each side. Bottom: total energy drift.](31_DoublePendulum2D/imgs/massDAE_checks.png)
+
+- **Hinge drift:** only the acceleration form of the constraint is enforced, so the gaps creep upward
+  (as in P21 and P23). The largest is $3.3 \times 10^{-9}$ at $E$ by $t = 30$.
+- **Energy:** $E = \sum_i \left(\tfrac{1}{2}m_i|\bup{v}_{G_i}|^2 + \tfrac{1}{2}I_i\dot\theta_i^2 + m_i g\,y_{G_i}\right)$,
+  computed directly from the DAE states, drifts by at most $4 \times 10^{-9}$.
+
+## Lagrange with Rods with Mass (part c)
+
+Same rods, parameters and angles as in parts (a) and (b). The generalised coordinates are
+$\bup{q} = (\theta_1, \theta_2)$, so there are no hinge forces and no constraint equations: the hinges
+are built into the geometry.
+
+**Kinematics.** The position vectors are the same as in the AMB setup,
+
+$$
+\bup{r}_{G_1/O} = d_1\hat{\bup{e}}_{r_1}, \qquad
+\bup{r}_{E/O} = \ell_1\hat{\bup{e}}_{r_1}, \qquad
+\bup{r}_{G_2/O} = \ell_1\hat{\bup{e}}_{r_1} + d_2\hat{\bup{e}}_{r_2}
+$$
+
+and the velocities come from $\bup{\omega}_i \times \bup{r}$, adding the velocity of $E$ for bar 2:
+
+$$
+\bup{v}_{G_1} = \dot\theta_1\hat{\bup{k}} \times \bup{r}_{G_1/O}, \qquad
+\bup{v}_{G_2} = \dot\theta_1\hat{\bup{k}} \times \bup{r}_{E/O} + \dot\theta_2\hat{\bup{k}} \times \bup{r}_{G_2/E}
+$$
+
+**Energy.** With $\hat{\bup{\jmath}}$ up, the height of $G_i$ is its $y$ component, so $V = \sum m_i g\, y_{G_i}$
+(minimum at the hanging position $\theta_1 = \theta_2 = 0$):
+
+$$
+T = \sum_{i=1,2}\left(\tfrac{1}{2}m_i|\bup{v}_{G_i}|^2 + \tfrac{1}{2}I_i\dot\theta_i^2\right), \qquad
+V = m_1 g\, y_{G_1} + m_2 g\, y_{G_2}, \qquad
+L = T - V
+$$
+
+**Lagrange's equations.** For each coordinate
+
+$$
+\frac{d}{dt}\left(\frac{\partial L}{\partial \dot\theta_i}\right) - \frac{\partial L}{\partial \theta_i} = 0 .
+$$
+
+The partial derivatives are found symbolically with $\theta_i, \dot\theta_i$ treated as independent
+symbols. The total time derivative is done with the chain rule. Writing
+$f_i = \partial L/\partial\dot\theta_i$, which is a function of $(\theta_1, \theta_2, \dot\theta_1, \dot\theta_2)$:
+
+$$
+\frac{d f_i}{dt} = \frac{\partial f_i}{\partial \theta_1}\dot\theta_1 + \frac{\partial f_i}{\partial \theta_2}\dot\theta_2
+ + \frac{\partial f_i}{\partial \dot\theta_1}\ddot\theta_1 + \frac{\partial f_i}{\partial \dot\theta_2}\ddot\theta_2 + \frac{\partial f_i}{\partial t}
+$$
+
+For both equations at once this is two Jacobians:
+
+$$
+\frac{d}{dt}\begin{bmatrix} f_1 \\ f_2 \end{bmatrix}
+= \frac{\partial (f_1, f_2)}{\partial (\theta_1, \theta_2)}\begin{bmatrix} \dot\theta_1 \\ \dot\theta_2 \end{bmatrix}
++ \frac{\partial (f_1, f_2)}{\partial (\dot\theta_1, \dot\theta_2)}\begin{bmatrix} \ddot\theta_1 \\ \ddot\theta_2 \end{bmatrix}
++ \frac{\partial}{\partial t}\begin{bmatrix} f_1 \\ f_2 \end{bmatrix}
+$$
+
+The last term is zero here, since $L$ has no explicit $t$; it would matter for, e.g., a driven
+support. The equations are linear in $\ddot{\bup{q}}$, so `equationsToMatrix` gives
+$\bup{M}(\bup{q})\ddot{\bup{q}} = \bup{b}(\bup{q}, \dot{\bup{q}})$
+(`deriveLagrange/deriveLagrange.m`, file `doublePendLagrangeMb.m`):
+
+$$
+\bup{M} = \begin{bmatrix} I_1 + m_1 d_1^2 + m_2 \ell_1^2 & m_2 \ell_1 d_2 \cos(\theta_1-\theta_2) \\ m_2 \ell_1 d_2 \cos(\theta_1-\theta_2) & I_2 + m_2 d_2^2 \end{bmatrix}
+$$
+
+$$
+\bup{b} = \begin{bmatrix} -m_2 \ell_1 d_2 \sin(\theta_1-\theta_2)\,\dot\theta_2^2 - (m_1 d_1 + m_2 \ell_1)\, g \sin\theta_1 \\ m_2 \ell_1 d_2 \sin(\theta_1-\theta_2)\,\dot\theta_1^2 - m_2 g\, d_2 \sin\theta_2 \end{bmatrix}
+$$
+
+**Checks on the equations.**
+
+- $\bup{M}$ is symmetric. $M_{11}$ is the moment of inertia of bar 1 about $O$ plus $m_2$ at $E$;
+  $M_{22}$ is that of bar 2 about $E$.
+- The gravity terms are $-(\dots)\sin\theta_i$, so they are restoring about the hanging position.
+- The AMB matrix rows are combinations of these: the $\theta_2$ equation is AMB/$E$ on bar 2, and the
+  $\theta_1$ equation is AMB/$O$ (system) minus AMB/$E$ (bar 2).
+
+**Run (`deriveLagrange/main.m`):** same parameters and initial conditions as parts (a) and (b), to
+$t_f = 30$ with `RelTol = AbsTol = 1e-10`.
+
+![Path of the forearm end $P$ from Lagrange (magenta) on top of the AMB solution (grey).](31_DoublePendulum2D/imgs/lagrange_trajectory.png){width=60%}
+
+![Top: largest angle difference between Lagrange and the AMB and DAE solutions. Bottom: total energy drift, with $T = \tfrac{1}{2}\dot{\bup{q}}^{\mathsf{T}}\bup{M}\dot{\bup{q}}$.](31_DoublePendulum2D/imgs/lagrange_checks.png)
+
+- **Lagrange vs AMB:** at most $5.2 \times 10^{-10}$ rad over 30 s. Both are 2-ODE systems in the same
+  coordinates, so they stay close.
+- **Lagrange vs DAE:** at most $2.6 \times 10^{-6}$ rad, the same as DAE vs AMB in part (b). The DAE
+  integrates 12 states instead of 4, and the chaotic motion amplifies the small differences.
+- **Energy:** drifts by at most $3 \times 10^{-9}$.
+
+All three methods give the same motion.
+
+# P43. Triple Pendulum (Final Project, part)
+
+::: {.question}
+Simulate and animate a triple pendulum, with the equations of motion found three different ways.
+Check the numerical solutions as many ways as possible (energy conservation, limiting cases, etc.).
+:::
+
+Three uniform bars hinged at $O$ (ground), $E$ (elbow) and $W$ (wrist), with free tip $D$. Bar $i$
+has mass $m_i$, length $\ell_i$, its centre of mass $G_i$ a distance $d_i$ from its proximal hinge, and
+moment of inertia $I_i$ about $G_i$. The angles $\theta_i$ are absolute, measured from
+$-\hat{\bup{\jmath}}$, with $\hat{\bup{e}}_{r_i} = \sin\theta_i\,\hat{\bup{\imath}} - \cos\theta_i\,\hat{\bup{\jmath}}$
+and $\bup{\omega}_i = \dot\theta_i\hat{\bup{k}}$.
+
+All runs: $m_i = \ell_i = 1$, $d_i = 1/2$, $I_i = 1/12$, $g = 1$. All bars start horizontal to the
+right, at rest, to $t_f = 20$.
+
+## Method 1: AMB (Newton–Euler)
+
+Three angular momentum balances, each about a hinge that is cut, so that the unknown hinge force
+there has no moment:
+
+$$
+\begin{aligned}
+\text{AMB}/O \text{ (bars 1+2+3)}: &\quad \sum_{i=1}^{3} \bup{r}_{G_i/O} \times m_i\bup{g} = \sum_{i=1}^{3}\left(\bup{r}_{G_i/O} \times m_i\bup{a}_{G_i} + I_i\ddot\theta_i\hat{\bup{k}}\right) \\
+\text{AMB}/E \text{ (bars 2+3)}: &\quad \sum_{i=2}^{3} \bup{r}_{G_i/E} \times m_i\bup{g} = \sum_{i=2}^{3}\left(\bup{r}_{G_i/E} \times m_i\bup{a}_{G_i} + I_i\ddot\theta_i\hat{\bup{k}}\right) \\
+\text{AMB}/W \text{ (bar 3)}: &\quad \bup{r}_{G_3/W} \times m_3\bup{g} = \bup{r}_{G_3/W} \times m_3\bup{a}_{G_3} + I_3\ddot\theta_3\hat{\bup{k}}
+\end{aligned}
+$$
+
+$E$ and $W$ move, but this form is still valid because every $\bup{a}_{G_i}$ is the absolute
+(inertial-frame) acceleration, built up along the chain, e.g.
+$\bup{r}_{G_3/O} = \ell_1\hat{\bup{e}}_{r_1} + \ell_2\hat{\bup{e}}_{r_2} + d_3\hat{\bup{e}}_{r_3}$.
+Each balance gives one scalar ($\hat{\bup{k}}$) equation, so there are 3 ODEs
+$\bup{A}(\bup{q})\ddot{\bup{q}} = \bup{b}(\bup{q}, \dot{\bup{q}})$ for $\bup{q} = (\theta_1, \theta_2, \theta_3)$
+(`deriveNE/deriveNewtonEuler.m`). With massless bars and point masses, the
+$I_i\ddot\theta_i\hat{\bup{k}}$ terms drop out and $G_i$ moves to the end of each bar.
+
+![Hand working: AMB for the triple pendulum with massless rods (top) and rods with mass (bottom).](43_TriplePend/imgs/deriveNE_upright.jpg)
+
+**Checks:** energy drifts by $1.4 \times 10^{-9}$ over 20 s (tolerance $10^{-10}$). With
+massless bars ($d_i = \ell_i$, $I_i = 0$) and $m_3 \to 0$, $\ddot\theta_1, \ddot\theta_2$ match the
+P31 double-pendulum code to $2.5 \times 10^{-13}$.
+
+## Method 2: DAE
+
+Each bar is a free rigid body with 3 coordinates $(x_{G_i}, y_{G_i}, \theta_i)$, held together by three
+hinges. Each hinge is a 2-component constraint (two bars share a point), not a length constraint,
+because a rod with mass carries a hinge force across it as well as along it.
+
+**Unknowns (15):** $\bup{a}_{G_1}, \bup{a}_{G_2}, \bup{a}_{G_3}$ (6), $\ddot\theta_1, \ddot\theta_2, \ddot\theta_3$ (3),
+and the hinge forces $\bup{R}_O$ (ground on bar 1), $\bup{R}_E$ (bar 1 on bar 2) and $\bup{R}_W$
+(bar 2 on bar 3) (6).
+
+**Equations (15):** each rigid body gives 3 independent equations (LMB + AMB about $G_i$), so 9 in total,
+plus 2 per hinge. Any other balance (LMB of the whole system, AMB of a subsystem, AMB about another point)
+is a combination of these 9 and adds nothing new.
+
+$$
+\begin{aligned}
+m_1\bup{a}_{G_1} &= \bup{R}_O - \bup{R}_E + m_1\bup{g} &
+I_1\ddot\theta_1\hat{\bup{k}} &= \bup{r}_{O/G_1} \times \bup{R}_O + \bup{r}_{E/G_1} \times (-\bup{R}_E) \\
+m_2\bup{a}_{G_2} &= \bup{R}_E - \bup{R}_W + m_2\bup{g} &
+I_2\ddot\theta_2\hat{\bup{k}} &= \bup{r}_{E/G_2} \times \bup{R}_E + \bup{r}_{W/G_2} \times (-\bup{R}_W) \\
+m_3\bup{a}_{G_3} &= \bup{R}_W + m_3\bup{g} &
+I_3\ddot\theta_3\hat{\bup{k}} &= \bup{r}_{W/G_3} \times \bup{R}_W
+\end{aligned}
+$$
+
+with $\bup{r}_{O/G_1} = -d_1\hat{\bup{e}}_{r_1}$, $\bup{r}_{E/G_1} = (\ell_1 - d_1)\hat{\bup{e}}_{r_1}$,
+$\bup{r}_{E/G_2} = -d_2\hat{\bup{e}}_{r_2}$, $\bup{r}_{W/G_2} = (\ell_2 - d_2)\hat{\bup{e}}_{r_2}$ and
+$\bup{r}_{W/G_3} = -d_3\hat{\bup{e}}_{r_3}$.
+
+**Hinge constraints.** Each hinge point is computed from the bar on each side and the two results are
+set equal (at $O$ the "other bar" is the ground):
+
+$$
+\bup{C}_O = \bup{r}_{G_1} + \bup{r}_{O/G_1} = \bup{0}, \quad
+\bup{C}_E = (\bup{r}_{G_1} + \bup{r}_{E/G_1}) - (\bup{r}_{G_2} + \bup{r}_{E/G_2}) = \bup{0}, \quad
+\bup{C}_W = (\bup{r}_{G_2} + \bup{r}_{W/G_2}) - (\bup{r}_{G_3} + \bup{r}_{W/G_3}) = \bup{0}
+$$
+
+Differentiating twice, with $\bup{a}_P = \bup{a}_{G_i} + \ddot\theta_i\hat{\bup{k}} \times \bup{r}_{P/G_i} - \dot\theta_i^2\,\bup{r}_{P/G_i}$
+for a point $P$ on bar $i$, gives for the hinge between bars $i$ and $j$:
+
+$$
+\bup{a}_{G_i} + \ddot\theta_i\hat{\bup{k}} \times \bup{r}_{P/G_i} - \bup{a}_{G_j} - \ddot\theta_j\hat{\bup{k}} \times \bup{r}_{P/G_j}
+= \dot\theta_i^2\,\bup{r}_{P/G_i} - \dot\theta_j^2\,\bup{r}_{P/G_j}
+$$
+
+The unknowns ($\bup{a}_G$, $\ddot\theta$) appear linearly on the left. The known centripetal terms are on
+the right, and the hinge forces do not appear in these rows. In the code the constraints are written at
+position level and differentiated symbolically (`diff(C, t, 2)`), and the 15 equations are assembled with
+`equationsToMatrix` into $\bup{A}\bup{x} = \bup{b}$, with $\operatorname{rank}\bup{A} = 15$
+(`deriveDAE/deriveDAE.m`). The state has 18 entries, and the initial CoM positions and velocities are
+computed from the angles so the constraints hold at $t = 0$.
+
+## Results and Checks
+
+![Path of the tip $D$ from the DAE (blue) on top of the AMB solution (grey).](43_TriplePend/imgs/DAE_trajectory.png){width=60%}
+
+![Bar configurations every 0.2 s over the first 4 s (DAE).](43_TriplePend/imgs/DAE_strobe.png){width=60%}
+
+![Difference in the angles between the DAE and AMB solutions.](43_TriplePend/imgs/DAE_vsAMB.png)
+
+The DAE and AMB solutions agree to $1.4 \times 10^{-9}$ rad over 20 s. The two derivations share no code
+(different unknowns, different balances, different states), so this agreement checks both of them.
+
+![Top: gap at each hinge, computed from the bar on each side. Bottom: total energy drift.](43_TriplePend/imgs/DAE_checks.png)
+
+- **Hinge drift:** all three gaps stay below $5.3 \times 10^{-10}$, and they creep upward slowly because
+  only the acceleration form of each constraint is enforced.
+- **Energy:** $E = \sum_i \left(\tfrac{1}{2}m_i|\bup{v}_{G_i}|^2 + \tfrac{1}{2}I_i\dot\theta_i^2 + m_i g\,y_{G_i}\right)$,
+  computed from the DAE states, drifts by at most $2 \times 10^{-9}$.
+
+<!-- TODO: Method 3 (Lagrange), simple-pendulum limiting case, 4-bar linkage -->

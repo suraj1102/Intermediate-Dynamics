@@ -4,3 +4,9 @@ midsemVivaSheet*
 
 /.quarto/
 **/*.quarto_ipynb
+
+# quarto render leftovers
+DynamicsHomeworkReport_files/
+
+# viva docs
+vivaTemplate*

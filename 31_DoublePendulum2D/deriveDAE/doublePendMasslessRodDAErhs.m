@@ -1,4 +1,4 @@
-function zdot = doublePendDAErhs(t, z, p)
+function zdot = doublePendMasslessRodDAErhs(t, z, p)
     % Z = [rE vE rP vP]
 
     m1 = p.m1; m2 = p.m2;

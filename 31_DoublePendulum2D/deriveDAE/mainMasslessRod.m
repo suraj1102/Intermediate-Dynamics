@@ -29,7 +29,7 @@ tspan = [t0 tf]; p.tspan = tspan;
 speedupFactor = 1;
 
 % Solve ODE
-odefunc = @(t, z) doublePendDAErhs(t, z, p);
+odefunc = @(t, z) doublePendMasslessRodDAErhs(t, z, p);
 small = 1e-5;
 odeOptions = odeset('RelTol', small, 'AbsTol', small);
 sol = ode45(odefunc, tspan, z0, odeOptions);
