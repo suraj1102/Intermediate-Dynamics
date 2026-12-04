@@ -9,10 +9,10 @@ addpath(fullfile('..', 'deriveDAE'));   % doublePendDAErhs / doublePendDAEAb
 saveFigs = false;               % true -> write PNGs to ../imgs
 imgDir = fullfile('..', 'imgs');
 
-% System Params (uniform rods: d = l/2, I_G = m l^2 / 12)
+% System Params - I = ml^2 / 12
 p.m1 = 1;  p.m2 = 1;
-p.l1 = 1;  p.l2 = 1;
-p.d1 = p.l1 / 2;  p.d2 = p.l2 / 2;
+p.l1 = 1;  p.l2 = 0.5;
+p.d1 = p.l1 / 2;  p.d2 = p.l2/2;
 p.I1 = p.m1 * p.l1^2 / 12;
 p.I2 = p.m2 * p.l2^2 / 12;
 p.g = 1;
@@ -44,7 +44,7 @@ z0DAE = [rG10; theta1; rG20; theta2; vG10; theta1dot; vG20; theta2dot];
 t0 = 0;
 tf = 30;
 tspan = [t0 tf]; p.tspan = tspan;
-speedupFactor = 1;
+speedupFactor = 2;
 
 % Solve ODEs
 small = 1e-10;
@@ -126,9 +126,9 @@ figure('Name', 'Animation');
 
 trajPData = plot(xParray(1), yParray(1), 'm-'); hold on;
 armLine = plot([origin(1) xEarray(1) xParray(1)], [origin(2) yEarray(1) yParray(1)], 'k-', 'LineWidth', 4);
-comData = plot([xG1(1) xG2(1)], [yG1(1) yG2(1)], 'ro', 'MarkerSize', 6, 'MarkerFaceColor', 'r');
 jointEData = plot(xEarray(1), yEarray(1), 'k.', 'MarkerSize', 25);
 plot(origin(1), origin(2), 'k.', 'MarkerSize', 20);
+comData = plot([xG1(1) xG2(1)], [yG1(1) yG2(1)], 'ro', 'MarkerSize', 8, 'MarkerFaceColor', 'r');
 
 legend('P Trajectory', 'Rods', 'G_1, G_2', 'E', 'O');
 xlabel('x (m)');

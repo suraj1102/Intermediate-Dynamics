@@ -13,3 +13,7 @@ vivaTemplate*
 
 # rendered report
 DynamicsHomeworkReport.html
+
+# pdfs and images
+imgs/
+figs/

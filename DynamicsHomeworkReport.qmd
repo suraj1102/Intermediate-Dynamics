@@ -1137,6 +1137,122 @@ $t_f = 30$ with `RelTol = AbsTol = 1e-10`.
 
 All three methods give the same motion.
 
+# P39. Two Skates
+
+::: {.question}
+A rigid object ($m$, $I_G$) moves on the plane with no gravity or other forcing. It has two skates at
+arbitrary positions and orientations, except that the two skates may not share a common normal line.
+(a) First do the problem with one skate. (b) Find the equations of motion using the DAE approach.
+(d) The solution can also be found by simple means; compare it with the numerical solution.
+:::
+
+The object is a uniform elliptical plate with semi-axes $a = 1.4$, $b = 0.6$ (body $x$ along $a$),
+$m = 1$, $I_G = m(a^2 + b^2)/4$. The state is $\bup{q} = (x_G, y_G, \theta)$ with
+$\bup{\omega} = \dot\theta\hat{\bup{k}}$ and body axes
+$\hat{\bup{e}}_1 = \cos\theta\,\hat{\bup{\imath}} + \sin\theta\,\hat{\bup{\jmath}}$,
+$\hat{\bup{e}}_2 = -\sin\theta\,\hat{\bup{\imath}} + \cos\theta\,\hat{\bup{\jmath}}$.
+A skate $P$ sits at $\bup{r}_{P/G} = d_{Px}\hat{\bup{e}}_1 + d_{Py}\hat{\bup{e}}_2$ (fixed in the body) and
+points at angle $\theta_P$ to the body $x$-axis, so
+
+$$
+\hat{\bup{\lambda}}_P = \cos(\theta + \theta_P)\,\hat{\bup{\imath}} + \sin(\theta + \theta_P)\,\hat{\bup{\jmath}}, \qquad
+\hat{\bup{n}}_P = -\sin(\theta + \theta_P)\,\hat{\bup{\imath}} + \cos(\theta + \theta_P)\,\hat{\bup{\jmath}}
+$$
+
+A skate can only push sideways, so it applies $N_P\hat{\bup{n}}_P$ at $P$ and enforces
+$\bup{v}_P \cdot \hat{\bup{n}}_P = 0$, with $\bup{v}_P = \bup{v}_G + \bup{\omega} \times \bup{r}_{P/G}$.
+
+## Equations (DAE)
+
+![Hand working: kinematics, FBD, LMB, AMB/G and the two skate constraints.](39_TwoSkates/imgs/deriveTwoSkates.jpg){width=85%}
+
+For two skates $A$ and $B$ the **unknowns (5)** are $\ddot x_G, \ddot y_G, \ddot\theta, N_A, N_B$ and the
+**equations (5)** are
+
+$$
+\begin{aligned}
+\text{LMB } (1), (2): &\quad N_A\hat{\bup{n}}_A + N_B\hat{\bup{n}}_B = m(\ddot x_G\hat{\bup{\imath}} + \ddot y_G\hat{\bup{\jmath}}) \\
+\text{AMB}/G \; (3): &\quad \bup{r}_{A/G} \times N_A\hat{\bup{n}}_A + \bup{r}_{B/G} \times N_B\hat{\bup{n}}_B = I_G\ddot\theta\hat{\bup{k}} \\
+\text{Constraints } (4), (5): &\quad \frac{d}{dt}\left(\bup{v}_A \cdot \hat{\bup{n}}_A\right) = 0, \qquad \frac{d}{dt}\left(\bup{v}_B \cdot \hat{\bup{n}}_B\right) = 0
+\end{aligned}
+$$
+
+The constraints are differentiated in the code as
+$\dot C = \frac{\partial C}{\partial \bup{q}}\dot{\bup{q}} + \frac{\partial C}{\partial \dot{\bup{q}}}\ddot{\bup{q}}$,
+and all five equations are assembled with `equationsToMatrix` into
+$\bup{A}\,[\ddot x_G, \ddot y_G, \ddot\theta, N_A, N_B]^{\mathsf{T}} = \bup{b}$ (`deriveTwoSkates.m`).
+$\bup{A}$ is singular only in the excluded case (both skates on one normal line), where $N_A$ and $N_B$
+act along the same line and only their sum can be found.
+
+The one-skate problem (`deriveOneSkate.m`) is the same with $N_B$ and (5) removed: 4 equations in
+$\ddot x_G, \ddot y_G, \ddot\theta, N$.
+
+The DAE only enforces the constraints at the acceleration level, so the initial velocities are chosen
+to satisfy $\bup{v}_P \cdot \hat{\bup{n}}_P = 0$ at $t = 0$.
+
+## (a) One Skate
+
+Skate at $(d_{Sx}, d_{Sy}) = (-0.8, 0.2)$, $\theta_S = 0$ (behind $G$, along the long axis, like a sled).
+It starts at $\theta_0 = \pi/3$ with the skate moving backwards at $u_S = -3$ m/s along itself and
+$\dot\theta_0 = 1.5$ rad/s; $\bup{v}_{G}(0) = u_S\hat{\bup{\lambda}}_S - \bup{\omega} \times \bup{r}_{S/G}$
+(`mainOneSkate.m`).
+
+![Body and skate every 0.25 s.](39_TwoSkates/imgs/oneSkate_strobe.png){width=60%}
+
+![Paths of $G$ and the skate point $S$.](39_TwoSkates/imgs/oneSkate_trajectory.png){width=60%}
+
+The object starts going backwards (skate leading) and swings round until the skate trails, then glides
+in a straight line with no spin, $N \to 0$. This is the sled / weathervane behaviour: going
+skate-first is unstable.
+
+![Top: constraint error $\bup{v}_S \cdot \hat{\bup{n}}_S$. Middle: energy drift. Bottom: skate force $N$.](39_TwoSkates/imgs/oneSkate_checks.png)
+
+- **Constraint drift:** $|\bup{v}_S \cdot \hat{\bup{n}}_S| \le 3.7 \times 10^{-10}$.
+- **Energy:** $E = \tfrac{1}{2}m|\bup{v}_G|^2 + \tfrac{1}{2}I_G\dot\theta^2$ drifts by at most
+  $5.8 \times 10^{-10}$. The skate force is perpendicular to $\bup{v}_S$ and does no work, so $E$ is constant.
+
+## (b) Two Skates
+
+Skate $A$ at $(-0.5, 0.2)$, $\theta_A = 0$; skate $B$ at $(0.4, -0.25)$, $\theta_B = 90^\circ$.
+Starting at $\theta_0 = 0$, $\dot\theta_0 = 1$ rad/s (`mainTwoSkates.m`).
+
+![Body and skates every 0.5 s over the first 3 s. $C$ (×) is where the skate normals meet.](39_TwoSkates/imgs/twoSkates_strobe.png){width=60%}
+
+![Paths of $G$, $A$ and $B$. $G$ from the DAE (blue) on top of the simple solution (grey).](39_TwoSkates/imgs/twoSkates_trajectory.png){width=60%}
+
+## (d) Simple Reasoning
+
+$\bup{v}_A$ is along $\hat{\bup{\lambda}}_A$ and $\bup{v}_B$ along $\hat{\bup{\lambda}}_B$, so the instantaneous
+centre of rotation $C$ is where the two skate normal lines cross. $C$ is a fixed point of the body, and its
+velocity is always zero, so it is also fixed in space: **the body can only spin about $C$**. No force does
+work, so $T = \tfrac{1}{2}I_C\dot\theta^2$ is constant and **$\dot\theta$ is constant**:
+
+$$
+\theta(t) = \theta_0 + \dot\theta_0 t, \qquad
+\bup{r}_G(t) = \bup{r}_C + \bup{R}(\dot\theta_0 t)\,(\bup{r}_{G}(0) - \bup{r}_C)
+$$
+
+$G$ goes round a circle about $C$. Here $C = (-0.5, -0.25)$ and $|\bup{r}_{G/C}| = 0.559$. The skate
+forces just supply the centripetal force: $N_A\hat{\bup{n}}_A + N_B\hat{\bup{n}}_B = m\dot\theta^2\bup{r}_{C/G}$.
+In body components $\bup{r}_{C/G} = (-0.5, -0.25)$, $\hat{\bup{n}}_A = \hat{\bup{e}}_2$ and
+$\hat{\bup{n}}_B = -\hat{\bup{e}}_1$, so $N_A = -0.25$ and $N_B = 0.5$, both constant.
+(If the skates are parallel, $C$ is at infinity and the body glides in a straight line at constant
+velocity.) The derivation script also checks this symbolically: substituting both velocity constraints into
+the solved $\ddot\theta$ gives exactly $0$.
+
+![Difference between the DAE solution and rotation about fixed $C$.](39_TwoSkates/imgs/twoSkates_vsSimple.png)
+
+![Top: constraint errors at $A$ and $B$. Middle: energy drift. Bottom: skate forces $N_A$, $N_B$.](39_TwoSkates/imgs/twoSkates_checks.png)
+
+- **DAE vs simple:** $|\bup{r}_G^{\text{DAE}} - \bup{r}_G^{\text{simple}}| \le 1.2 \times 10^{-9}$ m and
+  $|\theta^{\text{DAE}} - \theta^{\text{simple}}| \le 2.1 \times 10^{-9}$ rad over 15 s;
+  $|\dot\theta - \dot\theta_0| \le 3 \times 10^{-10}$.
+- **Constraint drift:** $|\bup{v}_A \cdot \hat{\bup{n}}_A| \le 1.8 \times 10^{-10}$,
+  $|\bup{v}_B \cdot \hat{\bup{n}}_B| \le 6.7 \times 10^{-11}$, creeping up slowly since only the
+  derivative of each constraint is enforced.
+- **Energy:** drifts by at most $1.7 \times 10^{-10}$.
+- **Forces:** $N_A = -0.25$ and $N_B = 0.5$ throughout, as predicted.
+
 # P43. Triple Pendulum (Final Project, part)
 
 ::: {.question}
@@ -1233,7 +1349,68 @@ position level and differentiated symbolically (`diff(C, t, 2)`), and the 15 equ
 (`deriveDAE/deriveDAE.m`). The state has 18 entries, and the initial CoM positions and velocities are
 computed from the angles so the constraints hold at $t = 0$.
 
+## Method 3: Lagrange
+
+The generalised coordinates are $\bup{q} = (\theta_1, \theta_2, \theta_3)$. The hinges are built into
+the geometry, so there are no hinge forces and no constraint equations. The steps are the same as for the
+double pendulum in P31(c).
+
+**Kinematics.** Positions are built along the chain, and each velocity adds $\bup{\omega}_i \times \bup{r}$
+to the velocity of the hinge above it:
+
+$$
+\begin{aligned}
+\bup{r}_{G_1/O} &= d_1\hat{\bup{e}}_{r_1}, &\quad \bup{v}_{G_1} &= \dot\theta_1\hat{\bup{k}} \times \bup{r}_{G_1/O} \\
+\bup{r}_{G_2/O} &= \ell_1\hat{\bup{e}}_{r_1} + d_2\hat{\bup{e}}_{r_2}, &\quad \bup{v}_{G_2} &= \bup{v}_E + \dot\theta_2\hat{\bup{k}} \times \bup{r}_{G_2/E} \\
+\bup{r}_{G_3/O} &= \ell_1\hat{\bup{e}}_{r_1} + \ell_2\hat{\bup{e}}_{r_2} + d_3\hat{\bup{e}}_{r_3}, &\quad \bup{v}_{G_3} &= \bup{v}_W + \dot\theta_3\hat{\bup{k}} \times \bup{r}_{G_3/W}
+\end{aligned}
+$$
+
+with $\bup{v}_E = \dot\theta_1\hat{\bup{k}} \times \ell_1\hat{\bup{e}}_{r_1}$ and
+$\bup{v}_W = \bup{v}_E + \dot\theta_2\hat{\bup{k}} \times \ell_2\hat{\bup{e}}_{r_2}$.
+
+**Energy and Lagrangian.**
+
+$$
+T = \sum_{i=1}^{3}\left(\tfrac{1}{2}m_i|\bup{v}_{G_i}|^2 + \tfrac{1}{2}I_i\dot\theta_i^2\right), \qquad
+V = \sum_{i=1}^{3} m_i g\, y_{G_i}, \qquad
+L = T - V
+$$
+
+**Equations.** For $f_i = \partial L/\partial\dot\theta_i$, the time derivative is again found with the
+chain rule as two Jacobians (now $3 \times 3$):
+
+$$
+\frac{d}{dt}\bup{f} = \frac{\partial \bup{f}}{\partial \bup{q}}\,\dot{\bup{q}} + \frac{\partial \bup{f}}{\partial \dot{\bup{q}}}\,\ddot{\bup{q}},
+\qquad
+\frac{d}{dt}\bup{f} - \frac{\partial L}{\partial \bup{q}} = \bup{0}
+$$
+
+`equationsToMatrix` turns these into $\bup{M}(\bup{q})\ddot{\bup{q}} = \bup{b}(\bup{q}, \dot{\bup{q}})$
+(`deriveLagrange/deriveLagrange.m`, file `triplePendLagrangeMb.m`). Writing $c_{ij} = \cos(\theta_i - \theta_j)$:
+
+$$
+\bup{M} = \begin{bmatrix}
+I_1 + m_1 d_1^2 + (m_2 + m_3)\ell_1^2 & (m_2 d_2 + m_3 \ell_2)\,\ell_1 c_{12} & m_3 \ell_1 d_3\, c_{13} \\
+(m_2 d_2 + m_3 \ell_2)\,\ell_1 c_{12} & I_2 + m_2 d_2^2 + m_3 \ell_2^2 & m_3 \ell_2 d_3\, c_{23} \\
+m_3 \ell_1 d_3\, c_{13} & m_3 \ell_2 d_3\, c_{23} & I_3 + m_3 d_3^2
+\end{bmatrix}
+$$
+
+Each diagonal entry is a bar's moment of inertia about its upper hinge plus the mass of every bar below
+it, treated as a point at the next hinge. $\bup{M}$ is symmetric, and $\ell_3$ does not appear anywhere: it
+only places the tip $D$. The gravity terms in $\bup{b}$ are
+$-(m_1 d_1 + m_2\ell_1 + m_3\ell_1)\,g\sin\theta_1$, $-(m_2 d_2 + m_3 \ell_2)\,g\sin\theta_2$ and
+$-m_3 d_3\, g\sin\theta_3$, all restoring about the hanging position.
+
+**Equation check with unequal parameters.** With all masses and lengths equal, a mix-up such as
+$m_2$ in place of $m_3$ would not show. So $\ddot{\bup{q}}$ from $\bup{M}^{-1}\bup{b}$ is compared with
+the AMB $\bup{A}^{-1}\bup{b}$ at 20 random states, with all 13 parameters different. The largest
+difference is $2.5 \times 10^{-14}$.
+
 ## Results and Checks
+
+### DAE
 
 ![Path of the tip $D$ from the DAE (blue) on top of the AMB solution (grey).](43_TriplePend/imgs/DAE_trajectory.png){width=60%}
 
@@ -1251,4 +1428,22 @@ The DAE and AMB solutions agree to $1.4 \times 10^{-9}$ rad over 20 s. The two d
 - **Energy:** $E = \sum_i \left(\tfrac{1}{2}m_i|\bup{v}_{G_i}|^2 + \tfrac{1}{2}I_i\dot\theta_i^2 + m_i g\,y_{G_i}\right)$,
   computed from the DAE states, drifts by at most $2 \times 10^{-9}$.
 
-<!-- TODO: Method 3 (Lagrange), simple-pendulum limiting case, 4-bar linkage -->
+### Lagrange
+
+Same parameters and initial conditions (`deriveLagrange/main.m`).
+
+![Path of the tip $D$ from Lagrange (magenta) on top of the AMB solution (grey).](43_TriplePend/imgs/lagrange_trajectory.png){width=60%}
+
+![Absolute angles from the Lagrange solution.](43_TriplePend/imgs/lagrange_angles.png)
+
+![Top: largest angle difference between Lagrange and the AMB and DAE solutions. Bottom: total energy drift, with $T = \tfrac{1}{2}\dot{\bup{q}}^{\mathsf{T}}\bup{M}\dot{\bup{q}}$.](43_TriplePend/imgs/lagrange_checks.png)
+
+- **Lagrange vs AMB:** at most $4.6 \times 10^{-13}$ rad over 20 s. Both are 3-ODE systems in the same
+  angles, and the equations are identical up to combining rows, so the solutions match almost to round-off.
+- **Lagrange vs DAE:** at most $1.4 \times 10^{-9}$ rad, the same as DAE vs AMB. The DAE integrates
+  18 states instead of 6.
+- **Energy:** drifts by at most $3.2 \times 10^{-9}$.
+
+The three derivations give the same motion, which checks each of them against the other two.
+
+<!-- TODO: simple-pendulum limiting case, 4-bar linkage -->
