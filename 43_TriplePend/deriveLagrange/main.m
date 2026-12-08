@@ -16,7 +16,7 @@ p.d1 = p.l1 / 2;  p.d2 = p.l2 / 2;  p.d3 = p.l3 / 2;
 p.I1 = p.m1 * p.l1^2 / 12;
 p.I2 = p.m2 * p.l2^2 / 12;
 p.I3 = p.m3 * p.l3^2 / 12;
-p.g = 1;
+p.g = 0;
 
 m1 = p.m1; m2 = p.m2; m3 = p.m3;
 l1 = p.l1; l2 = p.l2; l3 = p.l3;
@@ -26,10 +26,10 @@ I1 = p.I1; I2 = p.I2; I3 = p.I3; g = p.g;
 % ICs (absolute angles measured from -j): all rods horizontal, at rest
 theta1 = pi/2;
 theta2 = pi/2;
-theta3 = pi/2;
-theta1dot = 0;
-theta2dot = 0;
-theta3dot = 0;
+theta3 = pi;
+theta1dot = 1;
+theta2dot = 1;
+theta3dot = 1;
 
 z0 = [theta1; theta2; theta3; theta1dot; theta2dot; theta3dot];
 
@@ -46,9 +46,9 @@ z0DAE = [rG10; theta1; rG20; theta2; rG30; theta3; ...
 
 % Time Params
 t0 = 0;
-tf = 20;
+tf = 10;
 tspan = [t0 tf]; p.tspan = tspan;
-speedupFactor = 1;
+speedupFactor = 0.5;
 
 % Solve ODEs
 small = 1e-10;

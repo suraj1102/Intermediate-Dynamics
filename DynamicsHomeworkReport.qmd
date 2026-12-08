@@ -925,6 +925,144 @@ and find the below trajectories.
 
 ![](26_RotationWithoutH/imgs/trajectoriesAndChecks.png)
 
+# P30. Bead on a Parabolic Wire
+
+::: {.question}
+A frictionless point-mass bead slides on a rigid wire on the curve $y = cx^2$, with gravity in the
+$-y$ direction. Find the equation of motion.
+
+(a) Derive the equations of motion using the $x$ axis as the minimal (generalized) coordinate. Use Newton's laws.
+:::
+
+## Equation of Motion
+
+The bead has one degree of freedom, $x$. Its kinematics follow from the curve:
+
+$$
+y = cx^2, \qquad \dot y = 2cx\dot x, \qquad \ddot y = 2c\dot x^2 + 2cx\ddot x
+$$
+
+The forces are the wire's normal force $\bup{N}$ and gravity $-mg\hat{\bup{\jmath}}$. The wire is
+frictionless, so $\bup{N} \perp \bup{v}$. Dotting LMB with the velocity removes $\bup{N}$:
+
+$$
+\left\{\bup{N} - mg\hat{\bup{\jmath}} = m(\ddot x\hat{\bup{\imath}} + \ddot y\hat{\bup{\jmath}})\right\} \cdot \bup{v},
+\qquad \bup{v} = \dot x\hat{\bup{\imath}} + 2cx\dot x\hat{\bup{\jmath}}
+$$
+
+$$
+-mg\,(2cx\dot x) = m\ddot x\dot x + m(2c\dot x^2 + 2cx\ddot x)(2cx\dot x)
+$$
+
+Every term has a factor $\dot x$. Dividing it out and solving for $\ddot x$:
+
+$$
+\boxed{\ddot x = -\frac{2cx\,(g + 2c\dot x^2)}{1 + 4c^2x^2}}
+$$
+
+![Hand working: kinematics, FBD and LMB dotted with $\hat{\bup{e}}_t$.](30_BeadOnWire/imgs/deriveNE.png){width=85%}
+
+The same steps are done symbolically in `deriveBead.m` for any curve $y = f(x)$: it forms
+$(\bup{F} - m\bup{a}) \cdot \bup{v} = 0$, divides out $\dot x$ and writes the RHS file `beadRHS.m`.
+For $y = cx^2$ it returns exactly the boxed equation.
+
+## Numerical Solution
+
+$c = 0.1$, $m = 1$, $g = 9.81$, starting at $x_0 = 1$, $\dot x_0 = 1$, `ode45` with
+`RelTol = AbsTol = 1e-10`, to $t_f = 10$ (`main.m`).
+
+![Left: path of the bead on the wire. Top right: $x(t)$. Bottom right: total energy drift.](30_BeadOnWire/imgs/beadSolution.png)
+
+- The bead oscillates between $x = \pm 1.237$, symmetric about the bottom of the wire.
+- **Energy:** $E = \tfrac{1}{2}m(\dot x^2 + \dot y^2) + mgy$ drifts by at most $3.8 \times 10^{-10}$ J
+  (out of $E_0 = 1.50$ J). The normal force does no work, so $E$ should be constant.
+- **Period:** the measured period is $4.553$ s. For small swings, $\ddot x \approx -2gcx$, so
+  $T_0 = 2\pi/\sqrt{2gc} = 4.486$ s. At this amplitude the period is 1.5% longer, so the period of the
+  parabola depends on the amplitude. Compare with the cycloid in P33(b), where it does not.
+
+# P33. Bead on a Parabolic Wire, Lagrange Equations
+
+::: {.question}
+A frictionless point-mass bead slides on a rigid wire on the curve $y = cx^2$, with gravity in the $-y$ direction.
+
+(a) Derive the equations of motion using the $x$ axis as the generalized coordinate. Check that this agrees with the Newton–Euler approach.
+(b) A curve is described by $y = cs^2$, where $s$ is arc length along the curve starting at $x = y = 0$. A bead slides on that wire with gravity. Use Lagrange equations to find the EoM.
+Extra credit: (i) draw the curve; (ii) find a more normal description for the curve (it is a famous curve).
+:::
+
+## (a) Lagrange with $x$ as the Generalized Coordinate
+
+With $\bup{v} = \dot x\hat{\bup{\imath}} + 2cx\dot x\hat{\bup{\jmath}}$:
+
+$$
+L = T - V = \tfrac{1}{2}m\dot x^2(1 + 4c^2x^2) - mgcx^2
+$$
+
+$$
+\frac{\partial L}{\partial \dot x} = m\dot x(1 + 4c^2x^2), \qquad
+\frac{d}{dt}\frac{\partial L}{\partial \dot x} = m\ddot x(1 + 4c^2x^2) + 8mc^2x\dot x^2, \qquad
+\frac{\partial L}{\partial x} = 4mc^2x\dot x^2 - 2mgcx
+$$
+
+$$
+\frac{d}{dt}\frac{\partial L}{\partial \dot x} - \frac{\partial L}{\partial x} = 0
+\quad\Rightarrow\quad
+\ddot x = -\frac{2cx\,(g + 2c\dot x^2)}{1 + 4c^2x^2}
+$$
+
+`deriveLagrangeVsNE.m` does this symbolically, with $d/dt$ done by the chain rule on
+$(x, \dot x, t)$, and also derives the Newton–Euler equation (LMB dotted with $\hat{\bup{e}}_t$, as in
+P30). Both give
+
+```
+xddot = -(2*c*x*(2*c*xdot^2 + g))/(4*c^2*x^2 + 1)
+```
+
+and `isAlways` confirms they are the same equation. It also matches P30.
+
+## (b) Lagrange with Arc Length $s$
+
+Because $s$ is arc length, the speed along the wire is just $\dot s$. So with $y = cs^2$:
+
+$$
+L = \tfrac{1}{2}m\dot s^2 - mgcs^2
+\quad\Rightarrow\quad
+m\ddot s + 2mgcs = 0
+\quad\Rightarrow\quad
+\boxed{\ddot s = -2gc\,s}
+$$
+
+This is an exact linear harmonic oscillator in $s$, with period $T = 2\pi/\sqrt{2gc}$ for **every**
+amplitude. `deriveLagrangeArcLength.m` gets the same result symbolically, and also from the tangential
+component of LMB, $m\ddot s = -mg\,\hat{\bup{\jmath}} \cdot \hat{\bup{e}}_t = -mg\,dy/ds$. Both
+give `sddot = -2*c*g*s`.
+
+## Extra Credit: The Curve
+
+**(i) Drawing it.** $x$ is defined only implicitly, but $dy/ds = 2cs$ and
+$(dx/ds)^2 + (dy/ds)^2 = 1$ give an ODE with $s$ as the independent variable:
+
+$$
+\frac{dx}{ds} = \sqrt{1 - 4c^2s^2}, \qquad \frac{dy}{ds} = 2cs
+$$
+
+which is integrated with `ode45` from $s = 0$ in both directions (`30_BeadOnWire/drawArcLengthCurve.m`).
+The curve ends at $|s| = 1/(2c)$, where $dy/ds = 1$ and the wire becomes vertical.
+
+**(ii) It is a cycloid.** Take the cycloid $x = a(\phi + \sin\phi)$, $y = a(1 - \cos\phi)$, with its
+lowest point at the origin. Its arc length from the bottom is $s = 4a\sin(\phi/2)$ and its height is
+$y = 2a\sin^2(\phi/2)$, so
+
+$$
+y = \frac{s^2}{8a} \quad\Rightarrow\quad c = \frac{1}{8a}, \qquad a = \frac{1}{8c}
+$$
+
+This is the **tautochrone**: a bead released from rest anywhere on it reaches the bottom in the same time,
+$T/4 = \tfrac{\pi}{2}\sqrt{1/(2gc)}$, which is what $\ddot s = -2gc\,s$ says. The parabola in P30 does not
+have this property.
+
+![The curve $y = cs^2$ from the ODE (black) on top of the cycloid with $a = 1/(8c)$ (red dashed), $c = 0.5$.](30_BeadOnWire/imgs/arcLengthCurve.png){width=80%}
+
 # P31. Double Pendulum (2D)
 
 ::: {.question}
@@ -1446,4 +1584,90 @@ Same parameters and initial conditions (`deriveLagrange/main.m`).
 
 The three derivations give the same motion, which checks each of them against the other two.
 
-<!-- TODO: simple-pendulum limiting case, 4-bar linkage -->
+<!-- TODO: simple-pendulum limiting case -->
+
+## Four-Bar Linkage (DAE)
+
+Three uniform rods with mass, pinned to each other and to the ground. Ground pins $O = (0, 0)$ and
+$C = (L_0, 0)$; moving pins $A$ and $B$. Link 1 (the crank) goes $O \to A$, link 2 (the coupler)
+$A \to B$, and link 3 (the rocker) $C \to B$. The angles $\theta_i$ are absolute, counter-clockwise
+from $+\hat{\bup{\imath}}$, with $\hat{\bup{e}}_i = \cos\theta_i\,\hat{\bup{\imath}} + \sin\theta_i\,\hat{\bup{\jmath}}$,
+and $G_i$ is at the middle of each rod.
+
+The method is the same as the triple-pendulum DAE: each link is a free rigid body with coordinates
+$(x_{G_i}, y_{G_i}, \theta_i)$, held together by pins. The difference is that the chain is a closed loop:
+link 3 is pinned to the ground at $C$ as well as to link 2 at $B$. That leaves
+$9 - 2 \times 4 = 1$ **degree of freedom**.
+
+**Unknowns (17):** $\bup{a}_{G_1}, \bup{a}_{G_2}, \bup{a}_{G_3}$ (6), $\ddot\theta_1, \ddot\theta_2, \ddot\theta_3$ (3)
+and the pin forces $\bup{R}_O, \bup{R}_A, \bup{R}_B, \bup{R}_C$ (8).
+
+**Equations (17):** LMB and AMB/$G_i$ for each link (9), plus 2 per pin (8).
+
+$$
+\begin{aligned}
+m_1\bup{a}_{G_1} &= \bup{R}_O - \bup{R}_A + m_1\bup{g} &
+I_1\ddot\theta_1\hat{\bup{k}} &= \bup{r}_{O/G_1} \times \bup{R}_O + \bup{r}_{A/G_1} \times (-\bup{R}_A) \\
+m_2\bup{a}_{G_2} &= \bup{R}_A - \bup{R}_B + m_2\bup{g} &
+I_2\ddot\theta_2\hat{\bup{k}} &= \bup{r}_{A/G_2} \times \bup{R}_A + \bup{r}_{B/G_2} \times (-\bup{R}_B) \\
+m_3\bup{a}_{G_3} &= \bup{R}_B + \bup{R}_C + m_3\bup{g} &
+I_3\ddot\theta_3\hat{\bup{k}} &= \bup{r}_{C/G_3} \times \bup{R}_C + \bup{r}_{B/G_3} \times \bup{R}_B
+\end{aligned}
+$$
+
+with $\bup{r}_{O/G_1} = -\tfrac{L_1}{2}\hat{\bup{e}}_1$, $\bup{r}_{A/G_1} = \tfrac{L_1}{2}\hat{\bup{e}}_1$,
+$\bup{r}_{A/G_2} = -\tfrac{L_2}{2}\hat{\bup{e}}_2$, $\bup{r}_{B/G_2} = \tfrac{L_2}{2}\hat{\bup{e}}_2$,
+$\bup{r}_{C/G_3} = -\tfrac{L_3}{2}\hat{\bup{e}}_3$ and $\bup{r}_{B/G_3} = \tfrac{L_3}{2}\hat{\bup{e}}_3$.
+$\bup{R}_A$ is link 1 on link 2 and $\bup{R}_B$ is link 2 on link 3.
+
+![Hand working: FBDs of the three links, LMB (6), AMB/$G_i$ (3) and pin constraints (8), giving 17 equations in 17 unknowns.](43_4BarLinkage/imgs/4BarLinkageDerivation.JPG){width=85%}
+
+**Pin constraints**, each pin computed from both sides:
+
+$$
+\bup{C}_O = \bup{r}_{G_1} + \bup{r}_{O/G_1} = \bup{0}, \quad
+\bup{C}_A = (\bup{r}_{G_1} + \bup{r}_{A/G_1}) - (\bup{r}_{G_2} + \bup{r}_{A/G_2}) = \bup{0},
+$$
+$$
+\bup{C}_B = (\bup{r}_{G_2} + \bup{r}_{B/G_2}) - (\bup{r}_{G_3} + \bup{r}_{B/G_3}) = \bup{0}, \quad
+\bup{C}_C = \bup{r}_{G_3} + \bup{r}_{C/G_3} - L_0\hat{\bup{\imath}} = \bup{0}
+$$
+
+These are differentiated twice symbolically (`diff(C, t, 2)`), and all 17 equations are assembled with
+`equationsToMatrix` into $\bup{A}\bup{x} = \bup{b}$ (`derive4BarLinkage.m`, file `fourBarDAEAb.m`).
+The state has 18 entries.
+
+**Consistent initial conditions.** Only $\theta_1$ and $\dot\theta_1$ can be chosen. $B$ is the
+intersection of the circle of radius $L_2$ about $A$ and the circle of radius $L_3$ about $C$ (upper
+branch), which gives $\theta_2, \theta_3$. Differentiating the loop closure
+$L_1\hat{\bup{e}}_1 + L_2\hat{\bup{e}}_2 = L_0\hat{\bup{\imath}} + L_3\hat{\bup{e}}_3$ gives two linear
+equations for $\dot\theta_2, \dot\theta_3$. The CoM positions and velocities then follow from the angles.
+
+**Run (`mainDAE.m`):** $L_0 = 2$, $L_1 = 1$, $L_2 = 2.2$, $L_3 = 1.5$, uniform rods with
+$m_i = L_i$ (1 kg/m) and $I_i = m_iL_i^2/12$, $g = 9.81$. This is a Grashof crank–rocker:
+shortest + longest $= 1 + 2.2 \le 2 + 1.5$, so link 1 can turn all the way round. Start with
+$\theta_1 = 90^\circ$, $\dot\theta_1 = 6$ rad/s, to $t_f = 10$, `RelTol = AbsTol = 1e-10`.
+
+![Configurations every 0.1 s over the first 2 s. The crank (red) turns all the way round; the rocker (blue) swings back and forth between $48^\circ$ and $143^\circ$.](43_4BarLinkage/imgs/DAE_strobe.png){width=70%}
+
+![Unwrapped link angles. $\theta_1$ keeps growing (12.6 revolutions in 10 s) while $\theta_2$ and $\theta_3$ oscillate.](43_4BarLinkage/imgs/DAE_angles.png)
+
+![Top: gap at each pin, computed from the link on each side. Bottom: total energy drift.](43_4BarLinkage/imgs/DAE_checks.png)
+
+- **Pin drift:** all four gaps stay below $2.3 \times 10^{-9}$ m and creep upward slowly, as in the other
+  DAEs, because only the acceleration form of each constraint is enforced.
+- **Energy:** drifts by at most $2 \times 10^{-7}$ J out of $E_0 = 98.9$ J. The drift comes in steps,
+  one per crank revolution, at the moments when the pin forces spike (below).
+- **Motion:** the crank speed varies between $4.7$ and $13.3$ rad/s as gravity speeds it up going down
+  and slows it going up. The motion repeats every crank revolution, about $0.79$ s.
+
+![Magnitudes of the pin forces.](43_4BarLinkage/imgs/DAE_forces.png)
+
+**Pin forces.** Once per revolution the forces jump to about 2000 N, roughly 20 times their usual size.
+The peak comes when the crank is near $\theta_1 \approx 15^\circ$ and the **transmission angle**
+$\mu = \theta_3 - \theta_2$ (between coupler and rocker) is $25^\circ$, close to its minimum of
+$22.7^\circ$. With the coupler and rocker nearly lined up, the coupler is a poor lever for turning the
+rocker, so a large force is needed to give the rocker its acceleration. The energy steps happen at
+the same moments, where the accelerations change fastest.
+
+<!-- TODO: compare 4-bar with a second method (e.g. Lagrange + constraint, or 1-DOF in theta1) -->
